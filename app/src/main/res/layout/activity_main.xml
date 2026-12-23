@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:padding="24dp" android:background="#080D18">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="JARVIS" android:textColor="#DDEBFF" android:textSize="36sp"
+        android:textStyle="bold" android:letterSpacing="0.16"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:text="YOUR PERSONAL AI SYSTEM"
+        android:textColor="#6EA8FF" android:textSize="12sp" android:letterSpacing="0.12"/>
+    <TextView android:id="@+id/status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="48dp"
+        android:gravity="center" android:text="JARVIS is ready" android:textColor="#FFFFFF"
+        android:textSize="18sp"/>
+    <TextView android:id="@+id/transcript" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="24dp"
+        android:gravity="center" android:text="Tap the button and speak"
+        android:textColor="#A9B9D2" android:textSize="15sp"/>
+    <Button android:id="@+id/listen" android:layout_width="220dp"
+        android:layout_height="58dp" android:layout_marginTop="42dp"
+        android:text="TALK TO JARVIS" android:textAllCaps="false"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="36dp" android:gravity="center"
+        android:text="Voice commands · AI assistant foundation"
+        android:textColor="#61738E" android:textSize="12sp"/>
+</LinearLayout>
