@@ -30,6 +30,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val navy = 0xFF050C19.toInt()
     private val blue = 0xFF69BEFF.toInt()
     private val pale = 0xFFD0D8E2.toInt()
+    // Temporary memory: kept only while this app process is running.
+    private val recentMessages = mutableListOf<String>()
+    private val savedNotes = mutableListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +51,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(blue)
         })
         root.addView(TextView(this).apply {
-            text = "PERSONAL ASSISTANT  •  VERSION 0.2"
+            text = "PERSONAL ASSISTANT  •  VERSION 0.3"
             textSize = 10f
             gravity = Gravity.CENTER
             setTextColor(0xFF9FB2C8.toInt())
@@ -140,6 +143,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun handleMessage(message: String) {
         addMessage("YOU", message)
+        recentMessages.add(message)
+        if (recentMessages.size > 12) recentMessages.removeAt(0)
         val reply = respond(message)
         addMessage("JARVIS", reply)
         status.text = "SYSTEM ONLINE"
@@ -155,6 +160,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 "Aaj ${SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())} hai."
             c.contains("hello") || c.contains("hi") || c.contains("salam") || c.contains("namaste") ->
                 "Hello! Bataiye, main aapki kya madad kar sakta hoon?"
+            (c.contains("remember") || c.contains("yaad rakh")) && (c.contains("that") || c.contains("ki")) -> {
+                val note = raw.substringAfter("that", raw.substringAfter("ki", "")).trim().trim('.', '!', '?')
+                if (note.isNotBlank()) {
+                    savedNotes.add(note)
+                    if (savedNotes.size > 20) savedNotes.removeAt(0)
+                    "Theek hai. Is session ke liye yaad rakhunga: $note"
+                } else "Jo baat yaad rakhni hai, use remember that ... ke baad likhiye."
+            }
+            c.contains("what do you remember") || c.contains("kya yaad") || c.contains("meri baat") -> {
+                if (savedNotes.isEmpty() && recentMessages.size <= 1) "Abhi is session mein koi saved note nahi hai."
+                else {
+                    val notes = if (savedNotes.isEmpty()) "Koi alag saved note nahi." else savedNotes.joinToString("\\n")
+                    val recent = recentMessages.dropLast(1).takeLast(5).joinToString("\\n")
+                    "Session memory:\\n$notes\\nRecent messages:\\n" + if (recent.isBlank()) "Abhi koi purani baat nahi." else recent
+                }
+            }
             c.contains("your name") || c.contains("tumhara naam") || c.contains("who are you") ->
                 "Mera naam JARVIS hai. Main aapka Android personal assistant hoon."
             c.contains("youtube") || c.contains("whatsapp") || c.contains("camera") || c.contains("wifi") ||
@@ -163,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 "Aapki request ke mutabiq phone ka supported feature open kar raha hoon."
             }
             c.contains("help") || c.contains("kya kar") ->
-                "Main abhi time/date bata sakta hoon, YouTube/WhatsApp khol sakta hoon, aur Camera, Wi-Fi, Bluetooth ya Settings open kar sakta hoon. General AI answers ke liye online AI connection abhi configure nahi hua."
+                "Main time/date bata sakta hoon, session memory rakh sakta hoon, remember that ... se note save kar sakta hoon, aur YouTube/WhatsApp, Camera, Wi-Fi, Bluetooth ya Settings open kar sakta hoon. General AI answers ke liye online AI connection abhi configure nahi hua."
             else ->
                 "Maine aapka message suna: \"$raw\". Is version mein offline basic assistant active hai; general sawalon ke smart jawab dene ke liye AI service connection abhi baaki hai."
         }
