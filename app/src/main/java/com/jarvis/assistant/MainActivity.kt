@@ -3,6 +3,7 @@ package com.jarvis.assistant
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -19,6 +20,7 @@ import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONArray
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speech: SpeechRecognizer? = null
@@ -30,7 +32,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val navy = 0xFF050C19.toInt()
     private val blue = 0xFF69BEFF.toInt()
     private val pale = 0xFFD0D8E2.toInt()
-    // Temporary memory: kept only while this app process is running.
+    // Local persistent memory stays on this device until the user clears app data or asks JARVIS to forget it.
+    private lateinit var memory: SharedPreferences
     private val recentMessages = mutableListOf<String>()
     private val savedNotes = mutableListOf<String>()
 
@@ -39,6 +42,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.statusBarColor = navy
         window.navigationBarColor = navy
         tts = TextToSpeech(this, this)
+        memory = getSharedPreferences("jarvis_memory", MODE_PRIVATE)
+        loadMemory()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 24, 20, 16)
@@ -51,7 +56,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(blue)
         })
         root.addView(TextView(this).apply {
-            text = "PERSONAL ASSISTANT  •  VERSION 0.3"
+            text = "PERSONAL ASSISTANT  •  VERSION 0.4"
             textSize = 10f
             gravity = Gravity.CENTER
             setTextColor(0xFF9FB2C8.toInt())
@@ -72,7 +77,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         scroll.addView(chat)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        addMessage("JARVIS", "Hello. Main JARVIS hoon. Aap text likh sakte hain ya voice button se baat kar sakte hain.")
+        addMessage("JARVIS", "Hello. Main JARVIS hoon. Aap text ya voice se baat kar sakte hain. Aapki local memory mein ${savedNotes.size} saved notes hain.")
         input = EditText(this).apply {
             hint = "Message JARVIS…"
             setHintTextColor(0xFF8292A6.toInt())
@@ -145,6 +150,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addMessage("YOU", message)
         recentMessages.add(message)
         if (recentMessages.size > 12) recentMessages.removeAt(0)
+        saveMemory()
         val reply = respond(message)
         addMessage("JARVIS", reply)
         status.text = "SYSTEM ONLINE"
@@ -165,11 +171,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (note.isNotBlank()) {
                     savedNotes.add(note)
                     if (savedNotes.size > 20) savedNotes.removeAt(0)
-                    "Theek hai. Is session ke liye yaad rakhunga: $note"
+                    saveMemory()
+                    "Theek hai. Is device par save kar liya: $note"
                 } else "Jo baat yaad rakhni hai, use remember that ... ke baad likhiye."
             }
+            c.contains("forget everything") || c.contains("sab bhool") || c.contains("memory clear") -> {
+                savedNotes.clear()
+                recentMessages.clear()
+                saveMemory()
+                "Theek hai. JARVIS ki local saved memory clear kar di hai."
+            }
             c.contains("what do you remember") || c.contains("kya yaad") || c.contains("meri baat") -> {
-                if (savedNotes.isEmpty() && recentMessages.size <= 1) "Abhi is session mein koi saved note nahi hai."
+                if (savedNotes.isEmpty() && recentMessages.size <= 1) "Abhi koi saved note nahi hai."
                 else {
                     val notes = if (savedNotes.isEmpty()) "Koi alag saved note nahi." else savedNotes.joinToString("\\n")
                     val recent = recentMessages.dropLast(1).takeLast(5).joinToString("\\n")
@@ -188,6 +201,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             else ->
                 "Maine aapka message suna: \"$raw\". Is version mein offline basic assistant active hai; general sawalon ke smart jawab dene ke liye AI service connection abhi baaki hai."
         }
+    }
+
+
+    private fun loadMemory() {
+        try {
+            val notes = JSONArray(memory.getString("saved_notes", "[]"))
+            for (i in 0 until notes.length()) savedNotes.add(notes.getString(i))
+            val recent = JSONArray(memory.getString("recent_messages", "[]"))
+            for (i in 0 until recent.length()) recentMessages.add(recent.getString(i))
+        } catch (_: Exception) {
+            savedNotes.clear()
+            recentMessages.clear()
+        }
+    }
+
+    private fun saveMemory() {
+        val notes = JSONArray()
+        savedNotes.takeLast(20).forEach { notes.put(it) }
+        val recent = JSONArray()
+        recentMessages.takeLast(12).forEach { recent.put(it) }
+        memory.edit()
+            .putString("saved_notes", notes.toString())
+            .putString("recent_messages", recent.toString())
+            .apply()
     }
 
     private fun listenNow() {
